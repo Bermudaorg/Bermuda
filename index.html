@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Document</title>
+  <link rel="stylesheet" href="index.css" />
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Hide default cursor */
+    body {
+      cursor: none;
+    }
+
+    #chatbot *, #chatbot input, #chatbot button {
+      cursor: auto !important;
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="layer-blur"></div>
+
+  <div class="container">
+    <header>
+      <img src="logo1.jpg" alt="logo" class="logo">
+      <nav>
+        <a data-aos="fade-down" data-aos-duration="1500" href="#">HOME</a>
+        <a data-aos="fade-down" data-aos-duration="2000" href="#services">SERVICES</a>
+        <a data-aos="fade-down" data-aos-duration="2500" href="#about">ABOUT</a>
+        <a data-aos="fade-down" data-aos-duration="3000" href="#contact">CONTACT</a>
+      </nav>
+    </header>
+    <main>
+      <div class="content">
+        <div
+          data-aos="fade-zoom-in"
+          data-aos-easing="ease-in-back"
+          data-aos-delay="300"
+          data-aos-offset="0"
+          data-aos-duration="3000"
+          class="tag-box"
+        >
+          <div class="tag">Introducing &wedbar;</div>
+        </div>
+        <h1
+          data-aos="fade-zoom-in"
+          data-aos-easing="ease-in-back"
+          data-aos-delay="300"
+          data-aos-offset="0"
+          data-aos-duration="2000"
+        >
+          BERMUDA
+        </h1>
+        <p
+          data-aos="fade-zoom-in"
+          data-aos-easing="ease-in-back"
+          data-aos-delay="300"
+          data-aos-offset="0"
+          data-aos-duration="2500"
+          class="description"
+        >
+          Here you can bring your ideas into reality
+        </p>
+        <div
+          data-aos="fade-zoom-in"
+          data-aos-easing="ease-in-back"
+          data-aos-delay="300"
+          data-aos-offset="0"
+          data-aos-duration="3500"
+          class="buttons"
+        >
+
+        </div>
+      </div>
+      <canvas id="canvas"></canvas>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+  <script>
+    AOS.init();
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let w, h;
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    let mouse = { x: w / 2, y: h / 2 };
+    let echoes = [];
+
+    document.addEventListener("mousemove", (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+
+      echoes.push({
+        x: mouse.x,
+        y: mouse.y,
+        size: 25, // bigger echo size
+        alpha: 0.6,
+        lineWidth: 4,
+        rotation: 0,
+      });
+    });
+
+    function drawTriangle(
+      x,
+      y,
+      size,
+      rotation,
+      strokeStyle,
+      lineWidth,
+      shadowColor,
+      shadowBlur,
+      alpha
+    ) {
+      const height = (size * Math.sqrt(3)) / 2;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth;
+      ctx.shadowColor = shadowColor;
+      ctx.shadowBlur = shadowBlur;
+
+      ctx.beginPath();
+      ctx.moveTo(0, -height / 1.5);
+      ctx.lineTo(size / 2, height / 3);
+      ctx.lineTo(-size / 2, height / 3);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Function to get brightness under cursor using elementFromPoint and computed style
+    function getBrightnessAtCursor(x, y) {
+      if (x < 0 || y < 0 || x >= w || y >= h) return 255;
+      const elem = document.elementFromPoint(x, y);
+      if (!elem) return 255;
+      const style = getComputedStyle(elem);
+      const bgColor = style.backgroundColor;
+
+      const rgb = bgColor.match(/\d+/g);
+      if (!rgb || rgb.length < 3) return 255;
+      const r = parseInt(rgb[0], 10);
+      const g = parseInt(rgb[1], 10);
+      const b = parseInt(rgb[2], 10);
+
+      // Calculate brightness/luminance
+      return 0.299 * r + 0.587 * g + 0.114 * b;
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, w, h);
+
+      const brightness = getBrightnessAtCursor(mouse.x, mouse.y);
+      const isLightBg = brightness > 128;
+
+      const strokeColor = isLightBg
+        ? "rgba(20, 20, 20, 0.9)" // dark stroke on light bg
+        : "rgba(255, 255, 255, 0.9)"; // white stroke on dark bg
+
+      const shadowColor = strokeColor;
+
+      // Draw main cursor
+      drawTriangle(
+        mouse.x,
+        mouse.y,
+        40,
+        mouse.x * 0.01,
+        strokeColor,
+        5,
+        shadowColor,
+        15,
+        1
+      );
+
+      // Draw echoes
+      for (let i = echoes.length - 1; i >= 0; i--) {
+        let e = echoes[i];
+        drawTriangle(
+          e.x,
+          e.y,
+          e.size,
+          e.rotation,
+          `rgba(255, 255, 255, ${e.alpha})`,
+          e.lineWidth,
+          `rgba(255, 255, 255, ${e.alpha})`,
+          10,
+          e.alpha
+        );
+
+        e.size += 2;
+        e.alpha -= 0.02;
+        e.lineWidth -= 0.07;
+        e.rotation += 0.05;
+
+        if (e.alpha <= 0 || e.lineWidth <= 0) {
+          echoes.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+
+  <section id="services" class="what-we-do reveal">
+    <div class="container">
+      <h2 class="section-title reveal">Services</h2>
+
+      <div class="services-wrapper">
+        <div class="service-card reveal">
+          <div class="icon">💻</div>
+          <h3>Web Development</h3>
+          <p>Custom, responsive websites built for performance and user experience.</p>
+        </div>
+
+        <div class="service-card reveal">
+          <div class="icon">📢</div>
+          <h3>Advertising</h3>
+          <p>Targeted digital ads that build brand awareness and drive real results.</p>
+        </div>
+
+        <div class="service-card reveal">
+          <div class="icon">🤖</div>
+          <h3>AI Prompt Services</h3>
+          <p>Expert-level prompts for ChatGPT, Midjourney, and automation tools.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const reveals = document.querySelectorAll(".reveal");
+
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("active");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
+
+    reveals.forEach((el) => revealObserver.observe(el));
+  </script>
+
+<section id="about" class="about-section">
+  <h2 class="section-title">Meet Our Team</h2>
+  <div class="team-container">
+    
+    <div class="team-member">
+      <h3>M.HarshaVardhan</h3>
+      <p>Project Manager</p>
+      <div class="social-icons">
+        <a href="https://www.linkedin.com/in/harshavardhan-maddipati-3a8931244"><i class="fab fa-linkedin-in"></i></a>
+        <a href="#"><i class="fab fa-github"></i></a>
+      </div>
+    </div>
+
+    <div class="team-member">
+      <h3>E.Uday Kiran</h3>
+      <p>Full stack developer</p>
+      <div class="social-icons">
+        <a href="https://www.linkedin.com/in/udaykiran-erli-12491634b?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app"><i class="fab fa-linkedin-in"></i></a>
+        <a href="https://github.com/Udaykiranerli"><i class="fab fa-github"></i></a>
+      </div>
+    </div>
+
+    <div class="team-member">
+      <h3>Y.Yogeswara rao</h3>
+      <p>Data Analyst</p>
+      <div class="social-icons">
+        <a href="https://www.linkedin.com/in/yarapathini-yogeswararao-27852b350?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app"><i class="fab fa-linkedin-in"></i></a>
+        <a href="https://github.com/yogeswararao63"><i class="fab fa-github"></i></a>
+      </div>
+    </div>
+
+    <div class="team-member">
+      <h3>S.Sudheer</h3>
+      <p>Marketing Manager</p>
+      <div class="social-icons">
+        <a href="https://www.linkedin.com/in/sontyana-sudheer-a3238b350?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app"><i class="fab fa-linkedin-in"></i></a>
+        <a href="https://github.com/SontyanaSudheer"><i class="fab fa-github"></i></a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- Chatbot widget -->
+<div id="chatbot">
+  <button id="chatbot-toggle" aria-label="Open chat">
+    💬
+  </button>
+  <div id="chatbot-window" aria-hidden="true" role="dialog" aria-labelledby="chatbot-title">
+    <header>
+      <h2 id="chatbot-title">Need Help?</h2>
+      <button id="chatbot-close" aria-label="Close chat">✕</button>
+    </header>
+    <div id="chatbot-messages"></div>
+    <form id="chatbot-form" autocomplete="off">
+      <input type="text" id="chatbot-input" placeholder="Ask me anything..." aria-label="Chat input" required style="cursor:text;" />
+      <button type="submit" style="cursor:pointer;">Send</button>
+    </form>
+  </div>
+</div>
+<script>
+  (() => {
+    const toggleBtn = document.getElementById('chatbot-toggle');
+    const chatWindow = document.getElementById('chatbot-window');
+    const closeBtn = document.getElementById('chatbot-close');
+    const form = document.getElementById('chatbot-form');
+    const input = document.getElementById('chatbot-input');
+    const messages = document.getElementById('chatbot-messages');
+
+    // Toggle chat window visibility
+toggleBtn.addEventListener('click', () => {
+  const isActive = chatWindow.classList.toggle('active');
+  chatWindow.setAttribute('aria-hidden', !isActive);
+  if (isActive) {
+    input.focus();
+    toggleBtn.style.display = 'none';  // Hide the chat icon button
+  } else {
+    toggleBtn.style.display = 'flex';  // Show it again when closed
+  }
+});
+closeBtn.addEventListener('click', () => {
+  chatWindow.classList.remove('active');
+  chatWindow.setAttribute('aria-hidden', 'true');
+  toggleBtn.style.display = 'flex'; // Show the chat icon button again
+  toggleBtn.focus();
+});
+
+
+    // Close chat window
+    closeBtn.addEventListener('click', () => {
+      chatWindow.classList.remove('active');
+      chatWindow.setAttribute('aria-hidden', 'true');
+      toggleBtn.focus();
+    });
+
+    // Scroll messages container to bottom
+    function scrollToBottom() {
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    // Append a message to chat window
+    function appendMessage(text, sender) {
+      const msg = document.createElement('div');
+      msg.classList.add('message', sender);
+      msg.textContent = text;
+      messages.appendChild(msg);
+      scrollToBottom();
+    }
+
+  // Enhanced bot response with basic spell correction and related replies
+function botResponse(userText) {
+  let text = userText.toLowerCase().trim();
+
+  // Basic spell correction mapping
+  const corrections = {
+    'picing': 'pricing',
+    'prcing': 'pricing',
+    'prcie': 'price',
+    'serivce': 'service',
+    'servies': 'services',
+    'webapge': 'webpage',
+    'webapage': 'webpage',
+    'helllo': 'hello',
+    'hlo': 'hello',
+    'prcess': 'process',
+    'conatact': 'contact',
+    'supprt': 'support',
+    'tnks': 'thanks',
+    'thnks': 'thanks',
+    'tahnks': 'thanks',
+    'internsip': 'internship',
+    'carer': 'career',
+    'technlogies': 'technologies',
+  };
+
+  // Correct text if matches
+  for (let wrong in corrections) {
+    if (text.includes(wrong)) {
+      text = text.replace(wrong, corrections[wrong]);
+    }
+  }
+
+  // Main responses
+  if (text.includes('hello') || text.includes('hi')) {
+    return "Hello! 👋 How can I assist you today?";
+  }
+  if (text.includes('services') || text.includes('what do you do')) {
+    return "We offer web design, development, AI prompt services, and digital advertising solutions.";
+  }
+  if (text.includes('help') || text.includes('support')) {
+    return "Sure! Please ask me anything about our services, team, or how to get started.";
+  }
+  if (text.includes('thank')) {
+    return "You're welcome! 😊 Let me know if you need anything else.";
+  }
+  if (text.includes('pricing') || text.includes('cost') || text.includes('price')) {
+    return "Pricing varies based on project complexity. Contact us for a detailed quote.";
+  }
+  if (text.includes('create a webpage') || text.includes('build a website') || text.includes('webpage')) {
+    return "Absolutely! We specialise in building responsive, professional websites tailored to your needs.";
+  }
+  if (text.includes('process') || text.includes('how to start')) {
+    return "Our process: (1) Requirement discussion, (2) Design & planning, (3) Development, (4) Testing, (5) Deployment.";
+  }
+  if (text.includes('contact')) {
+    return "You can contact us through the Contact section on this page or email us directly for quick support.";
+  }
+  if (text.includes('team') || text.includes('who are you')) {
+    return "We are a team of experienced developers, designers, and marketers dedicated to bringing your ideas to life.";
+  }
+  if (text.includes('location') || text.includes('where are you')) {
+    return "We are based in India but work with clients globally 🌍.";
+  }
+  if (text.includes('technologies') || text.includes('which languages')) {
+    return "We work with HTML, CSS, JS, React, Node.js, and modern frameworks to deliver quality projects.";
+  }
+  if (text.includes('internship') || text.includes('career')) {
+    return "Currently, we don't have internships listed, but you can send your profile through our contact form for consideration.";
+  }
+  if (text.includes('ai services') || text.includes('prompt engineering') || text.includes('prompts')) {
+    return "Yes, we provide AI prompt engineering services for ChatGPT, Midjourney, and other automation tools.";
+  }
+  if (text.includes('bye') || text.includes('goodbye')) {
+    return "Goodbye! 👋 Have a great day ahead.";
+  }
+
+  // Fallback reply
+  return "I'm sorry, I didn't understand that yet. Could you please rephrase or ask something else?";
+}
+
+
+    // Handle form submit
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const userText = input.value.trim();
+      if (!userText) return;
+
+      appendMessage(userText, 'user');
+      input.value = '';
+      input.disabled = true;
+
+      // Simulate bot typing delay
+      setTimeout(() => {
+        appendMessage(botResponse(userText), 'bot');
+        input.disabled = false;
+        input.focus();
+      }, 700);
+    });
+  })();
+</script>
+ <section class="contact-section" id="contact">
+    <h2>Contact Us</h2>
+    <p class="subtitle">We are here to help you. Reach out to us through the details below.</p>
+    <div class="contact-details">
+      <div class="contact-item">
+        <i class="fas fa-envelope"></i>
+        <a href="mailto:bermudaorg1@gmail.com" style="color:inherit;text-decoration:none;"><span>bermudaorg1@gmail.com</span></a>
+      </div>
+      <div class="contact-item">
+        <i class="fas fa-map-marker-alt"></i>
+        <span>Your Address Here, City, State, Country</span>
+      </div>
+      <div class="contact-item">
+        <i class="fas fa-clock"></i>
+        <span>24/7</span>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>
